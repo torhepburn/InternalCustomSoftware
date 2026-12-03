@@ -1,5 +1,16 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report MustUnderstand="df" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily">
+<Report MustUnderstand="df" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily" xmlns:am="http://schemas.microsoft.com/sqlserver/reporting/authoringmetadata">
+  <am:AuthoringMetadata>
+    <am:CreatedBy>
+      <am:Name>SSDTRS</am:Name>
+      <am:Version>18.10.12224.181</am:Version>
+    </am:CreatedBy>
+    <am:UpdatedBy>
+      <am:Name>SSDTRS</am:Name>
+      <am:Version>18.10.12224.181</am:Version>
+    </am:UpdatedBy>
+    <am:LastModifiedTimestamp>2026-10-22T16:53:35.0184668Z</am:LastModifiedTimestamp>
+  </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -8,11 +19,16 @@
       <rd:SecurityType>None</rd:SecurityType>
       <rd:DataSourceID>787efd4d-92a0-4661-95a8-80db6b21b440</rd:DataSourceID>
     </DataSource>
+    <DataSource Name="DataSource1">
+      <DataSourceReference>AFE</DataSourceReference>
+      <rd:SecurityType>None</rd:SecurityType>
+      <rd:DataSourceID>44b1ff01-518c-465d-98ba-bc0e933cbff1</rd:DataSourceID>
+    </DataSource>
   </DataSources>
   <DataSets>
     <DataSet Name="DataSet1">
       <Query>
-        <DataSourceName>AFE</DataSourceName>
+        <DataSourceName>DataSource1</DataSourceName>
         <CommandText>/*	start with 5074 work orders	*/
 
 with s1 AS /*	released production from NAV	*/
@@ -44,14 +60,13 @@ with s1 AS /*	released production from NAV	*/
 (
 	SELECT 
 	   Item
-	  ,ItemDescription
 	  ,[OrderNo]
       ,[Operation]
       ,COALESCE(MIN([StartTime]) ,'')firstScan
 	  ,[OrderNo] + [Operation] oLink
 	  ,MAX(Complete) DashboardStatus
 
-  FROM [CT-MID-DB01.AMETEK.com].Dashboard.[dbo].[TimecardNAVProdHours]
+  FROM [CT-MID-DB01.ametek.com].Dashboard.[dbo].[TimecardNAVProdHours]
 
   where ([OrderNo] + [Operation]) IN (select oLink from s1)
 
@@ -60,7 +75,7 @@ with s1 AS /*	released production from NAV	*/
        [OrderNo]
       ,[Operation]
       ,[Item]
-      ,ItemDescription
+      
 
 
 )
@@ -84,7 +99,7 @@ with s1 AS /*	released production from NAV	*/
       MAX([EndTime]) DashboardCompletionDate
 	  ,orderno + operation oLink
 
-	FROM [CT-MID-DB01.AMETEK.com].Dashboard.[dbo].[TimecardNAVProdHours]
+	FROM [CT-MID-DB01.ametek.com].Dashboard.[dbo].[TimecardNAVProdHours]
 
 	where orderno + operation IN (SELECT oLink from s1)
   
@@ -102,7 +117,7 @@ with s1 AS /*	released production from NAV	*/
 	orderno + operation oLink
 	,MAX(endtime) lastScan
 
-	FROM [CT-MID-DB01.AMETEK.com].Dashboard.[dbo].[TimecardNAVProdHours]
+	FROM [CT-MID-DB01.ametek.com].Dashboard.[dbo].[TimecardNAVProdHours]
 		
 	WHERE ([OrderNo] + [Operation]) IN (select oLink from s1)
 
@@ -121,7 +136,6 @@ with s1 AS /*	released production from NAV	*/
 select
 
  Item
-,ItemDescription
 ,OrderNo
 ,Operation
 ,Description
@@ -144,7 +158,6 @@ UNION ALL
 select
 
  s3.Item
-,s3.ItemDescription
 ,s3.OrderNo
 ,s3.Operation
 ,s3.Description
@@ -162,7 +175,6 @@ left join s3 on s5.oLink = s3.oLink
 	SELECT 
 
 	COALESCE(s6.Item,'') Item
-	,COALESCE(s6.ItemDescription,'') ItemDescription
 	,COALESCE(s6.OrderNo,'') OrderNo
 	,COALESCE(s6.Operation,'') Operation
 	,COALESCE(s6.Description,'5074 Work Center not on Routing') Description
@@ -207,16 +219,12 @@ left join s3 on s5.oLink = s3.oLink
 	EstimatedEnd
 	desc
 
-		</CommandText>
+			</CommandText>
         <rd:UseGenericDesigner>true</rd:UseGenericDesigner>
       </Query>
       <Fields>
         <Field Name="Item">
           <DataField>Item</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
-        </Field>
-        <Field Name="ItemDescription">
-          <DataField>ItemDescription</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
         <Field Name="OrderNo">
@@ -243,13 +251,13 @@ left join s3 on s5.oLink = s3.oLink
           <DataField>EstimatedEnd</DataField>
           <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
-        <Field Name="DashboardStatus">
-          <DataField>DashboardStatus</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
-        </Field>
         <Field Name="DashboardLastScanDate">
           <DataField>DashboardLastScanDate</DataField>
           <rd:TypeName>System.DateTime</rd:TypeName>
+        </Field>
+        <Field Name="DashboardStatus">
+          <DataField>DashboardStatus</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
         </Field>
         <Field Name="DayOffset">
           <DataField>DayOffset</DataField>
@@ -299,9 +307,6 @@ left join s3 on s5.oLink = s3.oLink
               <TablixColumns>
                 <TablixColumn>
                   <Width>1in</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.48958in</Width>
                 </TablixColumn>
                 <TablixColumn>
                   <Width>1in</Width>
@@ -368,43 +373,6 @@ left join s3 on s5.oLink = s3.oLink
                               <Style>Solid</Style>
                             </BottomBorder>
                             <FontFamily />
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="Textbox13">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>Item Description</Value>
-                                  <Style>
-                                    <FontFamily />
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#666666</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style />
-                            </Paragraph>
-                          </Paragraphs>
-                          <rd:DefaultName>Textbox13</rd:DefaultName>
-                          <Style>
-                            <Border>
-                              <Color>LightGrey</Color>
-                            </Border>
-                            <BottomBorder>
-                              <Style>Solid</Style>
-                            </BottomBorder>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
                             <PaddingTop>2pt</PaddingTop>
@@ -830,41 +798,6 @@ left join s3 on s5.oLink = s3.oLink
                     </TablixCell>
                     <TablixCell>
                       <CellContents>
-                        <Textbox Name="ItemDescription">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=Fields!ItemDescription.Value</Value>
-                                  <Style>
-                                    <FontFamily />
-                                    <Color>#333333</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style />
-                            </Paragraph>
-                          </Paragraphs>
-                          <rd:DefaultName>ItemDescription</rd:DefaultName>
-                          <Style>
-                            <Border>
-                              <Color>LightGrey</Color>
-                            </Border>
-                            <BottomBorder>
-                              <Style>Solid</Style>
-                            </BottomBorder>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
                         <Textbox Name="OrderNo">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
@@ -1242,7 +1175,6 @@ left join s3 on s5.oLink = s3.oLink
                 <TablixMember />
                 <TablixMember />
                 <TablixMember />
-                <TablixMember />
               </TablixMembers>
             </TablixColumnHierarchy>
             <TablixRowHierarchy>
@@ -1268,7 +1200,7 @@ left join s3 on s5.oLink = s3.oLink
             <DataSetName>DataSet1</DataSetName>
             <Top>0.43in</Top>
             <Height>0.43in</Height>
-            <Width>16.39583in</Width>
+            <Width>13.90625in</Width>
             <ZIndex>1</ZIndex>
             <Style />
           </Tablix>

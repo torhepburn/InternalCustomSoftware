@@ -48,6 +48,7 @@ try
         {
             ps.AddCommand("Get-ADGroupMember");
             ps.AddParameter("-Identity", groupUserName);
+            ps.AddParameter("-Server", "pa-hor-dc01.ametek.com");
 
             var results = ps.Invoke();
 
