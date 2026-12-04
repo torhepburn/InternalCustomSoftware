@@ -1,5 +1,16 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily" MustUnderstand="df">
+<Report MustUnderstand="df" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily" xmlns:am="http://schemas.microsoft.com/sqlserver/reporting/authoringmetadata">
+  <am:AuthoringMetadata>
+    <am:CreatedBy>
+      <am:Name>SSDTRS</am:Name>
+      <am:Version>18.10.12224.181</am:Version>
+    </am:CreatedBy>
+    <am:UpdatedBy>
+      <am:Name>SSDTRS</am:Name>
+      <am:Version>18.10.12224.181</am:Version>
+    </am:UpdatedBy>
+    <am:LastModifiedTimestamp>2026-12-04T19:12:13.6279828Z</am:LastModifiedTimestamp>
+  </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -13,30 +24,38 @@
     <DataSet Name="DataSet1">
       <Query>
         <DataSourceName>NAV</DataSourceName>
-        <CommandText>SELECT
-
-No_ [Item No]
-,Description
-,CASE [Replenishment System]
-	WHEN 0 THEN 'Purchased'
-	WHEN 1 THEN 'Manufactured'
-END [Replenishment System]
-,[Lead Time Calculation]
-,[Vendor No_]
-,[Unit Cost]
-,[Item Category Code]
-,[Item Group Code]
-
-FROM ZYGO$Item WHERE No_ IN
-
+        <CommandText>
+with s1 AS
 (
 SELECT
 
-c.[Item No_]
+[Prod_ Order No_] [Production Order Number]
+,p.[Source No_] [Item Being Built]
+,p.Quantity [Order Quantity]
+,c.[Item No_]
+,c.[Expected Quantity]
+,c.[Remaining Quantity]
+,c.[Due Date]
+,CASE c.Status
+	WHEN 2 THEN 'Firm Planned'
+	WHEN 3 THEN 'Released'
+	ELSE 'Other'
+END [Status]
+,c.[Unit of Measure Code]
+,p.[Starting Date-Time]
+,p.[Ending Date-Time]
+,c.[Shortcut Dimension 2 Code]
+,i.[Item Category Code]
+,c.[Prod_ Order Line No_]
+,c.[Line No_] [Component Line No_]
+,CAST(GETDATE() as date) DataDate
+
 
 FROM [ZYGO$Prod_ Order Component] c
 
 INNER JOIN [ZYGO$Production Order] p ON c.[Prod_ Order No_] = p.No_
+
+LEFT JOIN ZYGO$Item i ON c.[Item No_] = i.No_
 
 WHERE [Prod_ Order No_] IN
 
@@ -56,18 +75,173 @@ AND [Shortcut Dimension 2 Code]
 IN
 
 (
--- 'CMS LI'
---,'CMS OP'
---,'CMS OP ENG'
-'LASER INTERF SVCS'
+ 'CMS LI'
+,'CMS OP'
+,'CMS OP ENG'
+,'LASER INTERF SVCS'
 ,'OPT PROFILER SVCS'
---,'CMS LI ENG'
+,'CMS LI ENG'
 ,'LASER INTERF PROD'
 ,'OPT PROFILER PROD'
 )
 )
 
 AND p.[Due Date] &lt;= '2027-03-31'
+
+UNION ALL
+
+SELECT 
+
+[Prod_ Order No_] [Production Order Number]
+,p.[Source No_] [Item Being Built]
+,p.Quantity [Order Quantity]
+,c.[Item No_]
+,c.[Expected Quantity]
+,c.[Remaining Quantity]
+,c.[Due Date]
+,CASE c.Status
+	WHEN 2 THEN 'Firm Planned'
+	WHEN 3 THEN 'Released'
+	ELSE 'Other'
+END [Status]
+,c.[Unit of Measure Code]
+,p.[Starting Date-Time]
+,p.[Ending Date-Time]
+,c.[Shortcut Dimension 2 Code]
+,i.[Item Category Code]
+,c.[Prod_ Order Line No_]
+,c.[Line No_] [Component Line No_]
+,CAST(GETDATE() as date) DataDate
+
+
+FROM [ZYGO$Prod_ Order Component] c
+
+INNER JOIN [ZYGO$Production Order] p ON c.[Prod_ Order No_] = p.No_
+
+LEFT JOIN ZYGO$Item i ON c.[Item No_] = i.No_
+
+WHERE c.[Prod_ Order No_] IN
+
+
+(
+SELECT No_ FROM [ZYGO$Production Order]  
+
+WHERE 
+
+[Source No_] IN
+
+(
+select DISTINCT No_ from 
+
+[ZYGO$Job Journal Line]
+
+WHERE [Journal Template Name] = 'INVREQ' AND [Job No_] 
+
+IN
+
+(select [Job No_] from [ZYGO$Sales Line]
+
+WHERE No_ = 'SER'
+
+AND [Outstanding Quantity] &gt; 0
+
+AND LEN([Job No_]) &gt; 0)
+)
+
+AND [Status] in (2,3)
+)
+
+AND p.[Due Date] &lt;= '2027-03-31'
+)
+,s2 AS
+(
+	select * from s1
+
+	WHERE [Remaining Quantity] &gt; 0
+)
+,s3 AS
+(
+	select distinct [Item No_] from s2
+)
+,s4 AS
+(
+	select distinct [Item Being Built] from s2
+)
+,s5 AS
+(
+select * from s3
+
+UNION ALL
+
+select * from s4
+)
+,s6 AS
+(
+	select distinct * from s5
+)
+,s7 AS
+(
+	SELECT DISTINCT
+
+	l.No_ [Item No_]
+
+	FROM [ZYGO$Sales Line] l
+
+	INNER JOIN [ZYGO$Sales Header] h on l.[Document No_] = h.No_
+
+	WHERE
+
+	[Outstanding Quantity] &gt; 0
+
+	AND l.[Shortcut Dimension 2 Code]
+
+	IN
+
+	(
+	 'CMS LI'
+	,'CMS OP'
+	,'CMS OP ENG'
+	,'LASER INTERF SVCS'
+	,'OPT PROFILER SVCS'
+	,'CMS LI ENG'
+	,'LASER INTERF PROD'
+	,'OPT PROFILER PROD'
+	)
+
+)
+SELECT DISTINCT
+
+No_ [Item No]
+,Description
+,CASE [Replenishment System]
+	WHEN 0 THEN 'Purchased'
+	WHEN 1 THEN 'Manufactured'
+END [Replenishment System]
+--,[Lead Time Calculation]
+,CASE  WHEN LEN(i.[Lead Time Calculation]) = 0 THEN '0'  
+      WHEN CHARINDEX(CHAR(3),i.[Lead Time Calculation]) &gt; 0  --day
+           THEN REPLACE(i.[Lead Time Calculation], CHAR(3), 'WD')  --work day = WD
+    WHEN CHARINDEX(CHAR(4),i.[Lead Time Calculation]) &gt; 0 THEN    --week 
+       REPLACE(i.[Lead Time Calculation], CHAR(4), 'WW')	    
+    WHEN CHARINDEX(CHAR(5),i.[Lead Time Calculation]) &gt; 0 THEN    --month 
+       REPLACE(i.[Lead Time Calculation], CHAR(5), 'WM')  
+   	 
+END [Lead Time Calculation]  
+,[Vendor No_]
+,[Unit Cost]
+,[Item Category Code]
+,[Item Group Code]
+,[Base Unit of Measure]
+,CAST(GETDATE() as date) DataDate
+
+FROM ZYGO$Item i WHERE No_ IN
+
+(
+	SELECT * from s6
+
+	UNION ALL
+
+	SELECT * from s7
 )</CommandText>
         <rd:UseGenericDesigner>true</rd:UseGenericDesigner>
       </Query>
@@ -104,6 +278,14 @@ AND p.[Due Date] &lt;= '2027-03-31'
           <DataField>Item Group Code</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="Base_Unit_of_Measure">
+          <DataField>Base Unit of Measure</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="DataDate">
+          <DataField>DataDate</DataField>
+          <rd:TypeName>System.DateTime</rd:TypeName>
+        </Field>
       </Fields>
     </DataSet>
   </DataSets>
@@ -131,6 +313,7 @@ AND p.[Due Date] &lt;= '2027-03-31'
             </Paragraphs>
             <rd:DefaultName>textbox1</rd:DefaultName>
             <Height>0.43in</Height>
+            <Width>8in</Width>
             <Style>
               <PaddingLeft>2pt</PaddingLeft>
               <PaddingRight>2pt</PaddingRight>
@@ -141,6 +324,9 @@ AND p.[Due Date] &lt;= '2027-03-31'
           <Tablix Name="table1">
             <TablixBody>
               <TablixColumns>
+                <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
                 <TablixColumn>
                   <Width>1in</Width>
                 </TablixColumn>
@@ -192,8 +378,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox2</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -232,8 +416,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox3</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -272,8 +454,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox4</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -312,8 +492,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox5</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -352,8 +530,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox6</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -395,8 +571,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox7</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -435,8 +609,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox8</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -475,8 +647,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>textbox9</rd:DefaultName>
-                          <Height>0.22in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -485,6 +655,43 @@ AND p.[Due Date] &lt;= '2027-03-31'
                               <Style>Solid</Style>
                             </BottomBorder>
                             <FontFamily />
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox10">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Data Date</Value>
+                                  <Style>
+                                    <FontFamily />
+                                    <FontSize>11pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#666666</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox10</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                            </Border>
+                            <BottomBorder>
+                              <Style>Solid</Style>
+                            </BottomBorder>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
                             <PaddingTop>2pt</PaddingTop>
@@ -518,8 +725,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Item_No</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -556,8 +761,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Description</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -594,8 +797,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Replenishment_System</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -632,8 +833,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Lead_Time_Calculation</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -670,8 +869,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Vendor_No_</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -708,8 +905,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Unit_Cost</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -746,8 +941,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Item_Category_Code</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -784,8 +977,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Item_Group_Code</rd:DefaultName>
-                          <Height>0.21in</Height>
-                          <Width>1in</Width>
                           <Style>
                             <Border>
                               <Color>LightGrey</Color>
@@ -802,12 +993,48 @@ AND p.[Due Date] &lt;= '2027-03-31'
                         </Textbox>
                       </CellContents>
                     </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DataDate">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!DataDate.Value</Value>
+                                  <Style>
+                                    <FontFamily />
+                                    <Color>#333333</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>DataDate</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                            </Border>
+                            <BottomBorder>
+                              <Style>Solid</Style>
+                            </BottomBorder>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
                   </TablixCells>
                 </TablixRow>
               </TablixRows>
             </TablixBody>
             <TablixColumnHierarchy>
               <TablixMembers>
+                <TablixMember />
                 <TablixMember />
                 <TablixMember />
                 <TablixMember />
@@ -840,13 +1067,16 @@ AND p.[Due Date] &lt;= '2027-03-31'
             </TablixRowHierarchy>
             <DataSetName>DataSet1</DataSetName>
             <Top>0.43in</Top>
+            <Height>0.43in</Height>
+            <Width>9in</Width>
+            <ZIndex>1</ZIndex>
             <Style />
           </Tablix>
         </ReportItems>
         <Height>0.86in</Height>
         <Style />
       </Body>
-      <Width>8in</Width>
+      <Width>9in</Width>
       <Page>
         <LeftMargin>1in</LeftMargin>
         <RightMargin>1in</RightMargin>
@@ -864,6 +1094,6 @@ AND p.[Due Date] &lt;= '2027-03-31'
   </ReportParametersLayout>
   <Language>en-US</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
-  <rd:ReportUnitType>Invalid</rd:ReportUnitType>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
   <rd:ReportID>b9bdc06e-d252-40c7-97d3-3bb69a392e27</rd:ReportID>
 </Report>
