@@ -82,44 +82,40 @@ namespace GetPricelistData
                 " AND sp1.[Sales Code] IN('DOM', 'EXP', 'INT','EUR','ZCV','ZJV', 'ZKK', 'DIS', 'ZAF') " +
                 " AND(sp1.[Ending Date] >= '" + effectiveDate + "' OR sp1.[Ending Date] IS NULL) " +
                 " AND sp1.[Starting Date] <= '" + effectiveDate + "' " +
-                " UNION ALL " +
-                " select " +
-                "'DOM' " +
-                ",No_" +
-                ",'YVC' " +
-                ",'SERVICE CONTRACTS' " +
-                ",999 " +
-                ",[Unit Price] " +
-                ",'Service Contracts' " +
-                ", '" + effectiveDate + "' " +
-                " from ZYGO$Resource " +
-                "WHERE(LEFT(No_, 2) IN('FL', 'VE', 'DY', 'MS', 'VF', 'IR', 'ZE', 'NE', 'NV', 'NX', 'IH', 'Z-', 'PM') " +
-                "AND No_ NOT LIKE 'IRVINE%' " +
-                "AND No_ NOT LIKE 'VENDOR%' " +
-                "AND No_ NOT LIKE '%TSFR%' " +
-                "AND No_<> 'Z-PART' " +
-                "OR No_ = 'CERTIFICATE SERVICE') " +
-                "AND No_ LIKE '%-DOM' " +
-                "UNION ALL " +
-                "select " +
-                "'DOM' " +
-                ",No_ " +
-                ",'YVI' " +
-                ",'SERVICE ITEMS' " +
-                ",999 " +
-                ",[Unit Price] " +
-                ",'Service Items' " +
-                ", '" + effectiveDate + "' " +
-                "from ZYGO$Resource " +
-                "WHERE (LEFT(No_, 2) IN('FL', 'VE', 'DY', 'MS', 'VF', 'IR', 'ZE', 'NE', 'NV', 'NX', 'IH', 'Z-', 'PM') " +
-                "AND No_ NOT LIKE 'IRVINE%' " +
-                "AND No_ NOT LIKE 'VENDOR%' " +
-                "AND No_ NOT LIKE '%TSFR%' " +
-                "AND No_<> 'Z-PART' " +
-                "OR No_ = 'CERTIFICATE SERVICE') " +
-                "AND No_ NOT LIKE '%-DOM' ";
+            " UNION ALL " +
+            " select " +
+            "'DOM' " +
+            ",No_" +
+            ",'YVC' " +
+            ",'SERVICE CONTRACTS' " +
+            ",999 " +
+            ",[Unit Price] " +
+            ",'Service Contracts' " +
+            ", '" + effectiveDate + "' " +
+            " from ZYGO$Resource " +
+            "WHERE " +
+            "LEFT(No_, 3) IN ('DYH', 'MST', 'QF-', 'QFA', 'QHD', 'VER', 'VFA', 'VXL') " +  /*  LI Contracts */
+                "OR (LEFT(No_, 3) = 'IRK' AND LEFT(No_, 5) != 'IRK-S') " +
+            "OR LEFT(No_, 3) IN ('ZEG', 'NEX', 'NV-') " +  /*  OP Contracts */
+            "OR LEFT(No_, 3) IN ('EXW') " +  /*  Miscellaneous Contracts */
+            "UNION ALL " +
+            "select " +
+            "'DOM' " +
+            ",No_ " +
+            ",'YVI' " +
+            ",'SERVICE ITEMS' " +
+            ",999 " +
+            ",[Unit Price] " +
+            ",'Service Items' " +
+            ", '" + effectiveDate + "' " +
+            "from ZYGO$Resource " +
+            "WHERE " +
+            " LEFT(No_, 4) = 'CERT' " +
+            "OR No_ IN ('COMM', 'EXP FEE', 'FLD LABOR', 'IH LABOR', 'OPTEST EXP FEE', 'PM-CERT', 'REFURB-ACC', 'TRAIN', 'Z-1', 'Z-2','Z-3','Z-4') "
+            ;
 
-            tableName = "PriceList_s1";
+
+        tableName = "PriceList_s1";
 
             MakeTables();
 
@@ -146,33 +142,27 @@ namespace GetPricelistData
                 "select " +
                 "No_ " +
                 ",10000 " +
-                ",[Name] " + 
-                "from ZYGO$Resource " + 
-                " WHERE (LEFT(No_, 2) IN ('FL', 'VE', 'DY','MS','VF','IR','ZE','NE','NV','NX','IH','Z-','PM')" + 
-                " AND No_ NOT LIKE 'IRVINE%'" + 
-                " AND No_ NOT LIKE 'VENDOR%'" + 
-                " AND No_ NOT LIKE '%TSFR%'" + 
-                " AND No_ <> 'Z-PART'" + 
-                " OR No_ = 'CERTIFICATE SERVICE')" + 
-                " AND No_ NOT LIKE '%-DOM' " +
+                ",[Name] " +
+                "from ZYGO$Resource " +
+                "WHERE " +
+                "LEFT(No_, 3) IN ('DYH', 'MST', 'QF-', 'QFA', 'QHD', 'VER', 'VFA', 'VXL') " +  /*  LI Contracts */
+                "OR (LEFT(No_, 3) = 'IRK' AND LEFT(No_, 5) != 'IRK-S') " +
+                "OR LEFT(No_, 3) IN ('ZEG', 'NEX', 'NV-') " +  /*  OP Contracts */
+                "OR LEFT(No_, 3) IN ('EXW') " +  /*  Miscellaneous Contracts */
                 "UNION ALL " +
-                " select " + 
-                " No_" + 
-                ",10000 " + 
-                ",[Name] " + 
-                " from ZYGO$Resource" + 
-                " WHERE (LEFT(No_, 2) IN ('FL', 'VE', 'DY','MS','VF','IR','ZE','NE','NV','NX','IH','Z-','PM')" + 
-                " AND No_ NOT LIKE 'IRVINE%'" + 
-                " AND No_ NOT LIKE 'VENDOR%'" + 
-                " AND No_ NOT LIKE '%TSFR%'" + 
-                " AND No_ <> 'Z-PART'" + 
-                " OR No_ = 'CERTIFICATE SERVICE')" + 
-                " AND No_ LIKE '%-DOM'";
+                "select " +
+                "No_ " +
+                ",10000 " +
+                ",[Name] " +
+                "from ZYGO$Resource " +
+                "WHERE " +
+                " LEFT(No_, 4) = 'CERT' " +
+                "OR No_ IN ('COMM', 'EXP FEE', 'FLD LABOR', 'IH LABOR', 'OPTEST EXP FEE', 'PM-CERT', 'REFURB-ACC', 'TRAIN', 'Z-1', 'Z-2','Z-3','Z-4') ";
 
-            
+
 
             tableName = "PriceListSalesText_s1";
-            
+
             MakeTables();
 
             /* set connection back to CT-MID-SQL01 PriceLists     */
@@ -279,7 +269,7 @@ namespace GetPricelistData
 
     public static class g
     {
-        public static string db = "server = CT-MID-SQL11; password = Read+Write!; user = readwrite; " +
+        public static string db = "server = CT-MID-SQL11.ametek.com; password = Read+Write!; user = readwrite; " +
                                   "database = pricelists;";
         public static string dbNAV = "server = pa-hor-as408.ametek.com; password = 2018#ameteK; " +
                             "user = navdb_read; database = zygo-nav-prod;";
